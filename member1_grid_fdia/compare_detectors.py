@@ -2,6 +2,9 @@
 from pathlib import Path
 
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
@@ -109,6 +112,142 @@ def main():
 
     print("\n===== PCS CONFUSION MATRIX =====")
     print(pcs_cm)
+
+
+    print("\n===== EXPANDED BENCHMARK COMPARISON =====")
+
+    files = {
+        "Improved Statistical PCS":
+            "improved_pcs_validation.csv",
+
+        "Physical Reference PCS":
+            "physics_pcs_validation.csv",
+
+        "Random Forest (Untuned)":
+            "rf_validation.csv",
+    }
+
+    comparison_rows = []
+
+    for name, filename in files.items():
+        df = pd.read_csv(RESULTS_DIR / filename)
+
+        actual = df["actual"]
+        predicted = df["predicted"]
+
+        metrics = get_metrics(actual, predicted)
+
+        tn, fp, fn, tp = confusion_matrix(
+            actual, predicted, labels=[0, 1]
+        ).ravel()
+
+        comparison_rows.append({
+            "detector": name,
+            **metrics,
+            "false_positive_rate": fp / (fp + tn),
+            "false_negative_rate": fn / (fn + tp),
+            "false_positives": fp,
+            "false_negatives": fn,
+        })
+
+    final_comparison = pd.DataFrame(
+        comparison_rows
+    )
+
+    print(final_comparison.round(4).to_string(index=False))
+
+    final_comparison.to_csv(
+        RESULTS_DIR / "expanded_detector_comparison.csv",
+        index=False,
+    )
+    ax = final_comparison.set_index("detector")[
+        ["accuracy", "precision", "recall", "f1_score"]
+    ].plot(
+        kind="bar",
+        figsize=(12, 6)
+    )
+
+    ax.set_title("Detector Performance Comparison")
+    ax.set_ylabel("Score")
+    ax.set_xlabel("Detector")
+    ax.set_ylim(0, 1.1)
+
+    plt.xticks(rotation=15)
+    plt.legend(loc="lower right")
+    plt.tight_layout()
+
+    plt.savefig(
+        RESULTS_DIR / "detector_performance.png",
+        dpi=300
+    )
+
+    plt.close()
+
+    print("Performance graph saved successfully!")
+    fig, axes = plt.subplots(1, 3, figsize=(15, 5))
+
+    for ax, (name, filename) in zip(axes, files.items()):
+        df = pd.read_csv(RESULTS_DIR / filename)
+
+        cm = confusion_matrix(
+            df["actual"],
+            df["predicted"],
+            labels=[0, 1]
+        )
+
+        ax.imshow(cm, cmap="Blues")
+
+        for i in range(2):
+            for j in range(2):
+                ax.text(
+                    j, i, str(cm[i, j]),
+                    ha="center",
+                    va="center",
+                    color="white" if cm[i, j] > cm.max()/2 else "black"
+                )
+
+        ax.set_title(name)
+        ax.set_xlabel("Predicted Label")
+        ax.set_ylabel("Actual Label")
+
+        ax.set_xticks([0, 1], ["Normal", "Anomalous"])
+        ax.set_yticks([0, 1], ["Normal", "Anomalous"])
+
+    plt.tight_layout()
+
+    plt.savefig(
+        RESULTS_DIR / "confusion_matrices.png",
+        dpi=300
+    )
+
+    plt.close()
+
+    print("Confusion matrices saved successfully!")
+    ax = final_comparison.set_index("detector")[
+        ["false_positives", "false_negatives"]
+    ].plot(
+        kind="bar",
+        figsize=(10, 6),
+        color=["#E76F51", "#457B9D"]
+    )
+
+    ax.set_title("Classification Error Comparison")
+    ax.set_ylabel("Number of Incorrect Predictions")
+    ax.set_xlabel("Detector")
+
+    plt.xticks(rotation=15)
+    plt.legend(["False Positives", "False Negatives"])
+    plt.tight_layout()
+
+    plt.savefig(
+        RESULTS_DIR / "classification_errors.png",
+        dpi=300
+    )
+
+    plt.close()
+
+    print("Classification error graph saved successfully!")
+
 
     print("\nResults saved successfully!")
 

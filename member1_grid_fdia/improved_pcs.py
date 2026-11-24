@@ -72,6 +72,10 @@ def main():
         DATA_DIR / "benchmark_validation.csv"
     )
 
+    test = pd.read_csv(
+        DATA_DIR / "benchmark_test.csv"
+    )
+
     reference = fit_reference(train)
 
     train_scores = calculate_scores(
