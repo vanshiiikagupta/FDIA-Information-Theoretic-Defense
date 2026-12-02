@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* React Flow: keep the canvas dark and the attribution unobtrusive */
+.react-flow__attribution {
+  background: transparent !important;
+  opacity: 0.4;
+}
